@@ -9,7 +9,7 @@ There is one server per service. They share the code in `src/core`.
 | `sonarr` | series, seasons, files, queue, history, import candidates, releases | import, rename, redownload, search, grab, remove from queue, refresh |
 | `radarr` | movies, files, queue, history, import candidates, releases | the same, for movies |
 | `seerr` | issues, requests | comment on, resolve or reopen an issue, retry a request |
-| `bazarr` | subtitles on file, missing ones, search results, providers | download subtitles, rescan, search for missing ones |
+| `bazarr` | subtitles on file, missing ones, search results, providers | download subtitles, fix their timing, rescan, search for missing ones |
 | `jellyfin` | items, episodes, tracks, libraries | refresh an item, scan libraries |
 
 ## Set up

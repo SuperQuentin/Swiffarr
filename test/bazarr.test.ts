@@ -74,3 +74,49 @@ test("bazarr rescans in the right order", async (t) => {
   assert.deepEqual(s.writes().map((c: Json) => c.body), [{ seriesid: "12", action: "sync" }, { seriesid: "12", action: "scan-disk" }]);
   await assert.rejects(s.call("propose_rescan", {}), /either a series_id or a movie_id/);
 });
+
+/** Calls every sync completed, as the real one does, but logs only those that worked. */
+function fakeSync(works: boolean) {
+  const history: Json[] = [{ action: 5, description: "French subtitles synchronization from last year" }, { action: 1, description: "downloaded" }];
+  const jobs: Json[] = [];
+  return {
+    ...fakeBazarr({ subtitles: [
+      { name: "French", code2: "fr", hi: true, forced: false, path: "/tv/S02E01.fr.hi.srt" },
+      { name: "French", code2: "fr", hi: false, forced: true, path: "/tv/S02E01.fr.forced.srt" },
+      { name: "English", code2: "en", hi: false, forced: false, path: null },
+    ] }),
+    "GET /api/system/jobs": () => ({ data: jobs }),
+    "GET /api/episodes/history": () => ({ data: history }),
+    "PATCH /api/subtitles": ({ body }: Json) => {
+      const job = { job_id: 1, job_name: `Syncing ${body.path}`, status: "running" };
+      jobs.push(job);
+      setTimeout(() => {
+        job.status = "completed";
+        if (works) history.unshift({ action: 5, description: "French subtitles synchronization ended with an offset of 1.1 seconds" });
+      }, 1200);
+      return undefined;
+    },
+  };
+}
+
+test("bazarr syncs a subtitle and reports the correction", async (t) => {
+  const s = await start(t, fakeSync(true));
+  const plan = await s.call("propose_sync", { series_id: 12, season: 2, episodes: [1], language: "fr" });
+  assert.match(plan.summary, /Show S02E01: French, for the hard of hearing, \/tv\/S02E01\.fr\.hi\.srt/);
+  assert.match(plan.summary, /! Rewrites these files/);
+  assert.equal(s.writes().length, 0);
+  const { result } = await s.apply(plan);
+  assert.deepEqual(s.writes().map((c: Json) => c.body), [
+    { action: "sync", language: "fr", path: "/tv/S02E01.fr.hi.srt", type: "episode", id: "501", hi: "True", forced: "False" },
+  ]);
+  assert.deepEqual(result.outcome, [{ for: "Show S02E01", synced: true, result: "French subtitles synchronization ended with an offset of 1.1 seconds" }]);
+});
+
+test("bazarr doesn't believe a sync that was called completed but did nothing", async (t) => {
+  const s = await start(t, fakeSync(false));
+  const { result } = await s.apply(await s.call("propose_sync", { series_id: 12, season: 2, episodes: [1], language: "fr" }));
+  assert.match(result.note, /NOT everything/);
+  assert.equal(result.outcome[0].synced, false);
+  await assert.rejects(s.call("propose_sync", { series_id: 12, season: 2, episodes: [1], language: "en" }), /has 0 separate en/);
+  await assert.rejects(s.call("propose_sync", { series_id: 12, language: "fr" }), /either a movie_id, or a series_id/);
+});

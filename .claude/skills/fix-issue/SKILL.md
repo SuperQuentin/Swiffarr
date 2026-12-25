@@ -25,6 +25,7 @@ Compare the three views: what the reporter says, what Sonarr or Radarr has on re
 | Downloaded but not imported | `queue`, `import_candidates` by download_id, `parse_name` | `propose_import` |
 | Wrong episode plays, or episodes shifted | `season_overview`, `history`, Jellyfin `list_episodes` | `propose_import` with `library: true`, then `propose_rename`, then refresh Jellyfin |
 | No subtitles, or bad ones | subtitle tracks in Jellyfin, then Bazarr `episode_subtitles` or `movie_subtitles` | the right track may just not be selected; otherwise a Bazarr search, `propose_download`, then refresh Jellyfin |
+| Subtitles too early or too late | Bazarr `episode_subtitles` or `movie_subtitles` | `propose_sync`; if the gap changes during the video, another subtitle with `propose_download` |
 | Wrong audio language | audio tracks in Jellyfin and in `season_overview` | the right track may just not be selected; otherwise `search_releases`, then `propose_redownload` |
 | Corrupt or cut short | `minutes` against `expected_minutes`, file size against its neighbours | `propose_redownload` |
 | Missing | `season_overview`, `history`, `queue`, `health` | `propose_search`, or `propose_grab_release` |
