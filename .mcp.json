@@ -1,0 +1,44 @@
+{
+  "mcpServers": {
+    "sonarr": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR:-.}/src/index.ts",
+        "sonarr"
+      ],
+      "env": {
+        "SWIFFARR_APPROVAL": "client"
+      }
+    },
+    "radarr": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR:-.}/src/index.ts",
+        "radarr"
+      ],
+      "env": {
+        "SWIFFARR_APPROVAL": "client"
+      }
+    },
+    "seerr": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR:-.}/src/index.ts",
+        "seerr"
+      ],
+      "env": {
+        "SWIFFARR_APPROVAL": "client"
+      }
+    },
+    "jellyfin": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR:-.}/src/index.ts",
+        "jellyfin"
+      ],
+      "env": {
+        "SWIFFARR_APPROVAL": "client"
+      }
+    }
+  }
+}
