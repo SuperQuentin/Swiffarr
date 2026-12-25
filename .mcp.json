@@ -39,6 +39,16 @@
       "env": {
         "SWIFFARR_APPROVAL": "client"
       }
+    },
+    "bazarr": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PROJECT_DIR:-.}/src/index.ts",
+        "bazarr"
+      ],
+      "env": {
+        "SWIFFARR_APPROVAL": "client"
+      }
     }
   }
 }

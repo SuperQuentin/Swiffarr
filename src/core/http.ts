@@ -7,6 +7,8 @@ export interface Http {
   get(path: string, query?: Query, timeoutMs?: number): Promise<Json>;
   post(path: string, body?: unknown, query?: Query): Promise<Json>;
   del(path: string, query?: Query): Promise<Json>;
+  /** Send form fields, for APIs that don't take JSON. */
+  form(method: "POST" | "PATCH", path: string, fields: Query): Promise<Json>;
 }
 
 export interface Connection {
@@ -41,10 +43,11 @@ export function createHttp(connection: Connection, env: NodeJS.ProcessEnv): Http
         method,
         headers: {
           Accept: "application/json",
-          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          // fetch sets the type for a form by itself
+          ...(body === undefined || body instanceof URLSearchParams ? {} : { "Content-Type": "application/json" }),
           ...authHeaders(apiKey),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined || body instanceof URLSearchParams ? body : JSON.stringify(body),
         // Never follow redirects: that could hand the API key to another host.
         redirect: "manual",
         signal: AbortSignal.timeout(timeoutMs),
@@ -75,5 +78,7 @@ export function createHttp(connection: Connection, env: NodeJS.ProcessEnv): Http
     get: (path, query, timeoutMs) => request("GET", path, query, undefined, timeoutMs),
     post: (path, body, query) => request("POST", path, query, body),
     del: (path, query) => request("DELETE", path, query),
+    form: (method, path, fields) =>
+      request(method, path, {}, new URLSearchParams(Object.entries(fields).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)]))),
   };
 }

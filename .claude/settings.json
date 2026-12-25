@@ -4,7 +4,8 @@
       "mcp__sonarr__apply_plan",
       "mcp__radarr__apply_plan",
       "mcp__seerr__apply_plan",
-      "mcp__jellyfin__apply_plan"
+      "mcp__jellyfin__apply_plan",
+      "mcp__bazarr__apply_plan"
     ]
   }
 }

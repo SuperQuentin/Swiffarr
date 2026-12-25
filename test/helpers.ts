@@ -21,7 +21,7 @@ export async function setup(t: TestContext, module: Module, routes: Routes, opti
     const url = new URL(req.url!, "http://localhost");
     const call: Call = {
       method: req.method!, path: url.pathname, query: Object.fromEntries(url.searchParams),
-      body: text ? JSON.parse(text) : undefined, headers: req.headers,
+      body: !text ? undefined : req.headers["content-type"]?.includes("json") ? JSON.parse(text) : Object.fromEntries(new URLSearchParams(text)), headers: req.headers,
     };
     calls.push(call);
     const route = routes[`${call.method} ${call.path}`];

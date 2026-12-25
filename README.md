@@ -9,6 +9,7 @@ There is one server per service. They share the code in `src/core`.
 | `sonarr` | series, seasons, files, queue, history, import candidates, releases | import, rename, redownload, search, grab, remove from queue, refresh |
 | `radarr` | movies, files, queue, history, import candidates, releases | the same, for movies |
 | `seerr` | issues, requests | comment on, resolve or reopen an issue, retry a request |
+| `bazarr` | subtitles on file, missing ones, search results, providers | download subtitles, rescan, search for missing ones |
 | `jellyfin` | items, episodes, tracks, libraries | refresh an item, scan libraries |
 
 ## Set up
@@ -18,7 +19,7 @@ Needs Node 24 or later. There is no build step.
 1. `npm install`
 2. Copy `.env.example` to `.env` and fill in the addresses and API keys.
 3. `npm run check` tells you whether each service answers.
-4. Open this folder in Claude Code and accept the four project MCP servers.
+4. Open this folder in Claude Code and accept the five project MCP servers.
 
 Then use `/fix-issue` to see what needs attention, `/fix-issue 12` for a Seerr issue, or `/fix-issue season 2 of ... won't import`.
 

@@ -24,7 +24,8 @@ Compare the three views: what the reporter says, what Sonarr or Radarr has on re
 |---|---|---|
 | Downloaded but not imported | `queue`, `import_candidates` by download_id, `parse_name` | `propose_import` |
 | Wrong episode plays, or episodes shifted | `season_overview`, `history`, Jellyfin `list_episodes` | `propose_import` with `library: true`, then `propose_rename`, then refresh Jellyfin |
-| Wrong language, or no subtitles | audio and subtitle tracks in Jellyfin and in `season_overview` | the right track may just not be selected; otherwise `search_releases`, then `propose_redownload` |
+| No subtitles, or bad ones | subtitle tracks in Jellyfin, then Bazarr `episode_subtitles` or `movie_subtitles` | the right track may just not be selected; otherwise a Bazarr search, `propose_download`, then refresh Jellyfin |
+| Wrong audio language | audio tracks in Jellyfin and in `season_overview` | the right track may just not be selected; otherwise `search_releases`, then `propose_redownload` |
 | Corrupt or cut short | `minutes` against `expected_minutes`, file size against its neighbours | `propose_redownload` |
 | Missing | `season_overview`, `history`, `queue`, `health` | `propose_search`, or `propose_grab_release` |
 | Right in Sonarr, wrong in Jellyfin | paths in both | `propose_refresh_item` |
@@ -43,6 +44,8 @@ Test the rule on the whole set, not on one file. Leave specials and unclear file
 ## 3. Explain and ask
 
 Tell the user the cause, the evidence and how sure you are. Then call the `propose_*` tool and show what it returned: for an import, a table of file and episode. Always mention lines starting with `!`, above all DELETE and REPLACES. Prefer the fix that deletes nothing: re-link before downloading again.
+
+**Before a rename**, list the subtitle files with Bazarr's `episode_subtitles`. Sonarr may leave them behind, and Jellyfin may drop them. Tell the user which ones are at risk before they decide. After the rename, use Bazarr's `propose_rescan` and compare.
 
 Then stop and wait for the user's answer. If something is unclear, ask instead of guessing.
 

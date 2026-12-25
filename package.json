@@ -2,7 +2,7 @@
   "name": "swiffarr",
   "version": "0.1.0",
   "private": true,
-  "description": "MCP servers for Sonarr, Radarr, Seerr and Jellyfin, with human approval on every change",
+  "description": "MCP servers for Sonarr, Radarr, Seerr, Jellyfin and Bazarr, with human approval on every change",
   "license": "MIT",
   "type": "module",
   "engines": {
