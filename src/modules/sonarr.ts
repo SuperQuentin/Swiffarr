@@ -36,6 +36,14 @@ Match files using titles, absolute and scene numbers, air order, file count and 
       return match;
     }
 
+    /** Paths of the subtitle files in a series' folder and its season folders. */
+    async function listSubtitles(folder: string): Promise<string[]> {
+      const open = (path: string) => http.get("/filesystem", { path: `${path.replace(/[\\/]+$/, "")}/`, includeFiles: true });
+      const top = await open(folder);
+      const all = [top, ...(await Promise.all((top.directories ?? []).map((directory: Json) => open(directory.path))))];
+      return all.flatMap((listing) => listing.files ?? []).map((file: Json) => file.path as string).filter((path) => /\.(srt|ass|ssa|sub|idx|vtt|sup)$/i.test(path));
+    }
+
     read(
       "find_series",
       "Find series in the Sonarr library by title or TVDB id.",
@@ -262,12 +270,30 @@ Match files using titles, absolute and scene numbers, air order, file count and 
       "Rename a season's files on disk to Sonarr's naming format. Do this after correcting library files.",
       { series_id: seriesId, season },
       async ({ series_id, season }) => {
-        const renames: Json[] = await http.get("/rename", { seriesId: series_id, seasonNumber: season });
+        const [series, renames]: [Json, Json[]] = await Promise.all([
+          http.get(`/series/${series_id}`), http.get("/rename", { seriesId: series_id, seasonNumber: season }),
+        ]);
         if (!renames.length) throw await nothingToRename(http, "renameEpisodes");
+        const subtitles = await listSubtitles(series.path).catch(() => null);
         return {
           title: `Rename ${renames.length} file(s)`,
           effects: renames.map((rename) => `${rename.existingPath} -> ${rename.newPath}`),
-          run: () => runCommand(http, { name: "RenameFiles", seriesId: series_id, files: renames.map((rename) => rename.episodeFileId) }),
+          warnings: subtitles?.length === 0 ? [] : [
+            `${subtitles ? `This series has ${subtitles.length} separate subtitle file(s)` : "Subtitle files could not be listed"}. Sonarr renames those of ALL seasons along, and can attach them to the wrong episode or drop their language`,
+          ],
+          async run() {
+            const command = await runCommand(http, { name: "RenameFiles", seriesId: series_id, files: renames.map((rename) => rename.episodeFileId) });
+            const after = subtitles && (await listSubtitles(series.path).catch(() => null));
+            if (!subtitles || !after) return { ...command, subtitles: "Not checked: the files could not be listed." };
+            const gone = subtitles.filter((path) => !after.includes(path));
+            const appeared = after.filter((path) => !subtitles.includes(path));
+            return {
+              ...command,
+              subtitles: gone.length || appeared.length
+                ? { note: "Sonarr changed these subtitle files. Check that each still belongs to its episode and names its language.", gone, new: appeared }
+                : "No subtitle file changed. Ones named after the old video names no longer match.",
+            };
+          },
         };
       },
     );

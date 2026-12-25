@@ -191,8 +191,25 @@ test("release search hides links with indexer keys, and only found releases can 
 
 test("says when renaming is switched off, instead of claiming the names are fine", async (t) => {
   let renameEpisodes = false;
-  const s = await setup(t, sonarr, { "GET /api/v3/rename": () => [], "GET /api/v3/config/naming": () => ({ renameEpisodes }) });
+  const s = await setup(t, sonarr, { "GET /api/v3/series/1": () => ({ path: "/tv/Show" }), "GET /api/v3/rename": () => [], "GET /api/v3/config/naming": () => ({ renameEpisodes }) });
   await assert.rejects(s.call("propose_rename", { series_id: 1, season: 1 }), /switched off/);
   renameEpisodes = true;
   await assert.rejects(s.call("propose_rename", { series_id: 1, season: 1 }), /already match/);
+});
+
+test("a rename warns about subtitles and reports the ones that Sonarr moved", async (t) => {
+  let subtitle = "/tv/Show/S2/bad - 02.fr.srt";
+  const s = await setup(t, sonarr, {
+    "GET /api/v3/series/1": () => ({ path: "/tv/Show" }),
+    "GET /api/v3/rename": () => [{ existingPath: "S2/bad - 02.mkv", newPath: "S2/Show - S02E02.mkv", episodeFileId: 5 }],
+    "GET /api/v3/filesystem": ({ query }) => query.path === "/tv/Show/"
+      ? { directories: [{ path: "/tv/Show/S2/" }], files: [] }
+      : { files: [{ path: subtitle }, { path: "/tv/Show/S2/bad - 02.mkv" }] },
+    "POST /api/v3/command": () => { subtitle = "/tv/Show/S1/Show - S01E02.fr.srt"; return { id: 1, status: "completed" }; },
+  }, { mode: "client" });
+  const plan = await s.call("propose_rename", { series_id: 1, season: 2 });
+  assert.match(plan.summary, /! This series has 1 separate subtitle file/);
+  const { result } = await s.apply(plan);
+  assert.deepEqual(result.subtitles.gone, ["/tv/Show/S2/bad - 02.fr.srt"]);
+  assert.deepEqual(result.subtitles.new, ["/tv/Show/S1/Show - S01E02.fr.srt"]);
 });
